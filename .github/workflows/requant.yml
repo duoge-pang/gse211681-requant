@@ -1,0 +1,310 @@
+name: GSE211681 salmon re-quantification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  quant:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - sample: A04NR
+            srr: SRR21144422
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/022/SRR21144422/SRR21144422_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/022/SRR21144422/SRR21144422_2.fastq.gz
+            r1: SRR21144422_1.fastq.gz
+            r2: SRR21144422_2.fastq.gz
+          - sample: A04R
+            srr: SRR21144421
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/021/SRR21144421/SRR21144421_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/021/SRR21144421/SRR21144421_2.fastq.gz
+            r1: SRR21144421_1.fastq.gz
+            r2: SRR21144421_2.fastq.gz
+          - sample: A05NR
+            srr: SRR21144420
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/020/SRR21144420/SRR21144420_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/020/SRR21144420/SRR21144420_2.fastq.gz
+            r1: SRR21144420_1.fastq.gz
+            r2: SRR21144420_2.fastq.gz
+          - sample: A05R
+            srr: SRR21144419
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/019/SRR21144419/SRR21144419_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/019/SRR21144419/SRR21144419_2.fastq.gz
+            r1: SRR21144419_1.fastq.gz
+            r2: SRR21144419_2.fastq.gz
+          - sample: A09NR
+            srr: SRR21144418
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/018/SRR21144418/SRR21144418_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/018/SRR21144418/SRR21144418_2.fastq.gz
+            r1: SRR21144418_1.fastq.gz
+            r2: SRR21144418_2.fastq.gz
+          - sample: A09R
+            srr: SRR21144417
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/017/SRR21144417/SRR21144417_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/017/SRR21144417/SRR21144417_2.fastq.gz
+            r1: SRR21144417_1.fastq.gz
+            r2: SRR21144417_2.fastq.gz
+          - sample: A12NR_b
+            srr: SRR21144416
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/016/SRR21144416/SRR21144416_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/016/SRR21144416/SRR21144416_2.fastq.gz
+            r1: SRR21144416_1.fastq.gz
+            r2: SRR21144416_2.fastq.gz
+          - sample: A12R_b
+            srr: SRR21144415
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/015/SRR21144415/SRR21144415_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/015/SRR21144415/SRR21144415_2.fastq.gz
+            r1: SRR21144415_1.fastq.gz
+            r2: SRR21144415_2.fastq.gz
+          - sample: M01NR
+            srr: SRR21144414
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/014/SRR21144414/SRR21144414_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/014/SRR21144414/SRR21144414_2.fastq.gz
+            r1: SRR21144414_1.fastq.gz
+            r2: SRR21144414_2.fastq.gz
+          - sample: M01R
+            srr: SRR21144413
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/013/SRR21144413/SRR21144413_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/013/SRR21144413/SRR21144413_2.fastq.gz
+            r1: SRR21144413_1.fastq.gz
+            r2: SRR21144413_2.fastq.gz
+          - sample: M02NR
+            srr: SRR21144412
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/012/SRR21144412/SRR21144412_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/012/SRR21144412/SRR21144412_2.fastq.gz
+            r1: SRR21144412_1.fastq.gz
+            r2: SRR21144412_2.fastq.gz
+          - sample: M02R
+            srr: SRR21144411
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/011/SRR21144411/SRR21144411_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/011/SRR21144411/SRR21144411_2.fastq.gz
+            r1: SRR21144411_1.fastq.gz
+            r2: SRR21144411_2.fastq.gz
+          - sample: M04NR
+            srr: SRR21144410
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/010/SRR21144410/SRR21144410_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/010/SRR21144410/SRR21144410_2.fastq.gz
+            r1: SRR21144410_1.fastq.gz
+            r2: SRR21144410_2.fastq.gz
+          - sample: M04R
+            srr: SRR21144409
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/009/SRR21144409/SRR21144409_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/009/SRR21144409/SRR21144409_2.fastq.gz
+            r1: SRR21144409_1.fastq.gz
+            r2: SRR21144409_2.fastq.gz
+          - sample: M05NR
+            srr: SRR21144408
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/008/SRR21144408/SRR21144408_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/008/SRR21144408/SRR21144408_2.fastq.gz
+            r1: SRR21144408_1.fastq.gz
+            r2: SRR21144408_2.fastq.gz
+          - sample: M05R
+            srr: SRR21144407
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/007/SRR21144407/SRR21144407_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/007/SRR21144407/SRR21144407_2.fastq.gz
+            r1: SRR21144407_1.fastq.gz
+            r2: SRR21144407_2.fastq.gz
+          - sample: M07NR_b
+            srr: SRR21144406
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/006/SRR21144406/SRR21144406_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/006/SRR21144406/SRR21144406_2.fastq.gz
+            r1: SRR21144406_1.fastq.gz
+            r2: SRR21144406_2.fastq.gz
+          - sample: M07R_b
+            srr: SRR21144405
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/005/SRR21144405/SRR21144405_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/005/SRR21144405/SRR21144405_2.fastq.gz
+            r1: SRR21144405_1.fastq.gz
+            r2: SRR21144405_2.fastq.gz
+          - sample: M08NR_b
+            srr: SRR21144404
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/004/SRR21144404/SRR21144404_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/004/SRR21144404/SRR21144404_2.fastq.gz
+            r1: SRR21144404_1.fastq.gz
+            r2: SRR21144404_2.fastq.gz
+          - sample: M08R_b
+            srr: SRR21144403
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/003/SRR21144403/SRR21144403_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/003/SRR21144403/SRR21144403_2.fastq.gz
+            r1: SRR21144403_1.fastq.gz
+            r2: SRR21144403_2.fastq.gz
+          - sample: M11NR
+            srr: SRR21144402
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/002/SRR21144402/SRR21144402_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/002/SRR21144402/SRR21144402_2.fastq.gz
+            r1: SRR21144402_1.fastq.gz
+            r2: SRR21144402_2.fastq.gz
+          - sample: M11R
+            srr: SRR21144401
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/001/SRR21144401/SRR21144401_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/001/SRR21144401/SRR21144401_2.fastq.gz
+            r1: SRR21144401_1.fastq.gz
+            r2: SRR21144401_2.fastq.gz
+          - sample: M13NR
+            srr: SRR21144400
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/000/SRR21144400/SRR21144400_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/000/SRR21144400/SRR21144400_2.fastq.gz
+            r1: SRR21144400_1.fastq.gz
+            r2: SRR21144400_2.fastq.gz
+          - sample: M13R
+            srr: SRR21144399
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/099/SRR21144399/SRR21144399_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/099/SRR21144399/SRR21144399_2.fastq.gz
+            r1: SRR21144399_1.fastq.gz
+            r2: SRR21144399_2.fastq.gz
+          - sample: M15NR
+            srr: SRR21144398
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/098/SRR21144398/SRR21144398_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/098/SRR21144398/SRR21144398_2.fastq.gz
+            r1: SRR21144398_1.fastq.gz
+            r2: SRR21144398_2.fastq.gz
+          - sample: M15R
+            srr: SRR21144397
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/097/SRR21144397/SRR21144397_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/097/SRR21144397/SRR21144397_2.fastq.gz
+            r1: SRR21144397_1.fastq.gz
+            r2: SRR21144397_2.fastq.gz
+          - sample: M17NR
+            srr: SRR21144396
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/096/SRR21144396/SRR21144396_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/096/SRR21144396/SRR21144396_2.fastq.gz
+            r1: SRR21144396_1.fastq.gz
+            r2: SRR21144396_2.fastq.gz
+          - sample: M17R
+            srr: SRR21144395
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/095/SRR21144395/SRR21144395_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/095/SRR21144395/SRR21144395_2.fastq.gz
+            r1: SRR21144395_1.fastq.gz
+            r2: SRR21144395_2.fastq.gz
+          - sample: M18NR
+            srr: SRR21144394
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/094/SRR21144394/SRR21144394_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/094/SRR21144394/SRR21144394_2.fastq.gz
+            r1: SRR21144394_1.fastq.gz
+            r2: SRR21144394_2.fastq.gz
+          - sample: M18R
+            srr: SRR21144393
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/093/SRR21144393/SRR21144393_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/093/SRR21144393/SRR21144393_2.fastq.gz
+            r1: SRR21144393_1.fastq.gz
+            r2: SRR21144393_2.fastq.gz
+          - sample: M19NR
+            srr: SRR21144392
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/092/SRR21144392/SRR21144392_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/092/SRR21144392/SRR21144392_2.fastq.gz
+            r1: SRR21144392_1.fastq.gz
+            r2: SRR21144392_2.fastq.gz
+          - sample: M19R
+            srr: SRR21144391
+            fq1: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/091/SRR21144391/SRR21144391_1.fastq.gz
+            fq2: ftp.sra.ebi.ac.uk/vol1/fastq/SRR211/091/SRR21144391/SRR21144391_2.fastq.gz
+            r1: SRR21144391_1.fastq.gz
+            r2: SRR21144391_2.fastq.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup micromamba (salmon + fastp)
+        uses: mamba-org/setup-micromamba@v1
+        with:
+          environment-name: quant
+          cache-environment: true
+          create-args: >-
+            python=3.11 salmon=1.10.2 fastp=0.23.4
+
+      - name: Cache GRCh37 reference + salmon index
+        id: refcache
+        uses: actions/cache@v4
+        with:
+          path: ref
+          key: gse211681-grch37-cdna-salmon-index-v1
+
+      - name: Build reference index (once)
+        if: steps.refcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ref
+          curl -fsSL --retry 5 -o ref/cdna.fa.gz \
+            https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh37.cdna.all.fa.gz
+          curl -fsSL --retry 5 -o ref/gtf.gz \
+            https://ftp.ensembl.org/pub/grch37/current/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.gtf.gz
+          salmon index -t ref/cdna.fa.gz -i ref/index -k 31
+          echo "reference built"
+
+      - name: Download paired FASTQ from ENA
+        run: |
+          mkdir -p fastq
+          curl --retry 6 --retry-delay 5 -fsSL -o fastq/${{ matrix.r1 }} "https://${{ matrix.fq1 }}"
+          curl --retry 6 --retry-delay 5 -fsSL -o fastq/${{ matrix.r2 }} "https://${{ matrix.fq2 }}"
+          ls -lh fastq/
+
+      - name: fastp QC + salmon quant
+        run: |
+          mkdir -p trimmed quants/${{ matrix.sample }}
+          fastp -i fastq/${{ matrix.r1 }} -I fastq/${{ matrix.r2 }} \
+            -o trimmed/${{ matrix.r1 }} -O trimmed/${{ matrix.r2 }} \
+            --thread 4 --detect_adapter_for_pe \
+            --html quants/${{ matrix.sample }}/fastp.html \
+            --json quants/${{ matrix.sample }}/fastp.json
+          salmon quant -i ref/index -l A \
+            -1 trimmed/${{ matrix.r1 }} -2 trimmed/${{ matrix.r2 }} \
+            -o quants/${{ matrix.sample }} --threads 4 \
+            --validateMappings
+          echo "quant done for ${{ matrix.sample }}"
+
+      - name: Upload per-sample quant
+        uses: actions/upload-artifact@v4
+        with:
+          name: q-${{ matrix.sample }}
+          path: quants/${{ matrix.sample }}
+          retention-days: 5
+
+  merge:
+    needs: quant
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download all quants
+        uses: actions/download-artifact@v4
+        with:
+          path: allquants
+          pattern: q-*
+      - name: Reorganize + build integer matrix
+        run: |
+          python - <<'PYEOF'
+          import shutil, pathlib
+          base = pathlib.Path('allquants')
+          out = pathlib.Path('quants'); out.mkdir(exist_ok=True)
+          for d in base.iterdir():
+              if d.is_dir() and d.name.startswith('q-'):
+                  sample = d.name[2:]
+                  dst = out / sample; dst.mkdir(parents=True, exist_ok=True)
+                  for f in d.iterdir():
+                      shutil.copy(f, dst / f.name)
+          print('reorganized', len(list(out.iterdir())), 'samples')
+          PYEOF
+          curl -fsSL --retry 5 -o cdna.fa.gz \
+            https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh37.cdna.all.fa.gz
+          curl -fsSL --retry 5 -o gtf.gz \
+            https://ftp.ensembl.org/pub/grch37/current/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.gtf.gz
+          python salmon_to_integer_counts.py \
+            --quants quants --cdna cdna.fa.gz --gtf gtf.gz \
+            --out GSE211681_salmon_integer_gene_counts.tsv
+          wc -l GSE211681_salmon_integer_gene_counts.tsv
+
+      - name: Commit integer counts matrix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f GSE211681_salmon_integer_gene_counts.tsv
+          git commit -m "Add salmon integer gene counts matrix" || echo "no changes"
+          git push
