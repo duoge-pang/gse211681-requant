@@ -215,9 +215,9 @@ jobs:
         uses: mamba-org/setup-micromamba@v1
         with:
           environment-name: quant
-          cache-environment: true
+          channels: conda-forge,bioconda
           create-args: >-
-            python=3.11 salmon=1.10.2 fastp=0.23.4
+            python=3.11 salmon fastp pandas
 
       - name: Cache GRCh37 reference + salmon index
         id: refcache
