@@ -2,18 +2,49 @@ name: GSE211681 salmon re-quantification
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup micromamba (salmon only)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: prep
+          condarc: |
+            channels:
+              - conda-forge
+              - bioconda
+            channel_priority: flexible
+          create-args: salmon
+      - name: Build GRCh37 reference + salmon index
+        run: |
+          mkdir -p ref
+          curl -fsSL --retry 5 -o ref/cdna.fa.gz \
+            https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh37.cdna.all.fa.gz
+          curl -fsSL --retry 5 -o ref/gtf.gz \
+            https://ftp.ensembl.org/pub/grch37/current/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.gtf.gz
+          echo "$MAMBA_ROOT_PREFIX/envs/prep/bin" >> "$GITHUB_PATH"
+          export PATH="$MAMBA_ROOT_PREFIX/envs/prep/bin:$PATH"
+          salmon index -t ref/cdna.fa.gz -i ref/index -k 31
+          ls -lh ref/ && echo "reference built"
+      - name: Upload reference
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference
+          path: ref
+          retention-days: 5
+
   quant:
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 6
       matrix:
         include:
           - sample: A04NR
@@ -222,30 +253,20 @@ jobs:
             channel_priority: flexible
           create-args: >-
             python=3.11 salmon fastp pandas
+      - name: Expose conda env binaries on PATH
+        run: echo "$MAMBA_ROOT_PREFIX/envs/quant/bin" >> "$GITHUB_PATH"
 
-      - name: Cache GRCh37 reference + salmon index
-        id: refcache
-        uses: actions/cache@v4
+      - name: Download reference artifact
+        uses: actions/download-artifact@v4
         with:
+          name: reference
           path: ref
-          key: gse211681-grch37-cdna-salmon-index-v1
-
-      - name: Build reference index (once)
-        if: steps.refcache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ref
-          curl -fsSL --retry 5 -o ref/cdna.fa.gz \
-            https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh37.cdna.all.fa.gz
-          curl -fsSL --retry 5 -o ref/gtf.gz \
-            https://ftp.ensembl.org/pub/grch37/current/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.gtf.gz
-          salmon index -t ref/cdna.fa.gz -i ref/index -k 31
-          echo "reference built"
 
       - name: Download paired FASTQ from ENA
         run: |
           mkdir -p fastq
-          curl --retry 6 --retry-delay 5 -fsSL -o fastq/${{ matrix.r1 }} "https://${{ matrix.fq1 }}"
-          curl --retry 6 --retry-delay 5 -fsSL -o fastq/${{ matrix.r2 }} "https://${{ matrix.fq2 }}"
+          curl --retry 6 --retry-delay 5 --connect-timeout 30 -fsSL -o fastq/${{ matrix.r1 }} "https://${{ matrix.fq1 }}"
+          curl --retry 6 --retry-delay 5 --connect-timeout 30 -fsSL -o fastq/${{ matrix.r2 }} "https://${{ matrix.fq2 }}"
           ls -lh fastq/
 
       - name: fastp QC + salmon quant
@@ -282,6 +303,11 @@ jobs:
         with:
           path: allquants
           pattern: q-*
+      - name: Download reference artifact (cdna + gtf)
+        uses: actions/download-artifact@v4
+        with:
+          name: reference
+          path: ref
       - name: Reorganize + build integer matrix
         run: |
           python - <<'PYEOF'
@@ -296,14 +322,11 @@ jobs:
                       shutil.copy(f, dst / f.name)
           print('reorganized', len(list(out.iterdir())), 'samples')
           PYEOF
-          curl -fsSL --retry 5 -o cdna.fa.gz \
-            https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh37.cdna.all.fa.gz
-          curl -fsSL --retry 5 -o gtf.gz \
-            https://ftp.ensembl.org/pub/grch37/current/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.gtf.gz
           python salmon_to_integer_counts.py \
-            --quants quants --cdna cdna.fa.gz --gtf gtf.gz \
+            --quants quants --cdna ref/cdna.fa.gz --gtf ref/gtf.gz \
             --out GSE211681_salmon_integer_gene_counts.tsv
           wc -l GSE211681_salmon_integer_gene_counts.tsv
+          head -2 GSE211681_salmon_integer_gene_counts.tsv | cut -c1-200
 
       - name: Commit integer counts matrix
         run: |
