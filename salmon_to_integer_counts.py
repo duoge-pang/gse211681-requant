@@ -6,34 +6,59 @@ optionally the matching GTF to add gene symbols.
 """
 import argparse
 import csv
+import gzip
 import re
 from collections import defaultdict
 from pathlib import Path
 
 
+def smart_open(path: Path):
+    """Open plain text or gzipped text transparently."""
+    if str(path).endswith(".gz"):
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
+    return path.open(encoding="utf-8", errors="replace")
+
+
 def parse_tx2gene(fasta: Path) -> dict:
+    """Map transcript -> gene from Ensembl cDNA FASTA headers.
+
+    Supports two header styles:
+      New: >ENSTxxx.1|ENSGxxx.1|...  (pipe-delimited, gene is field 2)
+      Old (GRCh37): >ENSTxxx.1 ... gene:ENSGxxx.1 ... (space/kv-delimited)
+    """
     tx2gene = {}
-    with fasta.open(encoding="utf-8", errors="replace") as fh:
+    kv_gene = re.compile(r'\bgene:(\S+)')
+    with smart_open(fasta) as fh:
         for line in fh:
             if not line.startswith(">"):
                 continue
-            parts = line[1:].strip().split("|")
-            tx = parts[0].split(".")[0]
-            gene = parts[1].split(".")[0] if len(parts) > 1 else tx
+            hdr = line[1:].strip()
+            if "|" in hdr:
+                parts = hdr.split("|")
+                tx = parts[0].split(".")[0]
+                gene = parts[1].split(".")[0] if len(parts) > 1 else tx
+            else:
+                toks = hdr.split()
+                tx = toks[0].split(".")[0]
+                m = kv_gene.search(hdr)
+                gene = m.group(1).split(".")[0] if m else tx
             tx2gene[tx] = gene
     return tx2gene
 
 
 def parse_gene_symbols(gtf: Path) -> dict:
+    """Map Ensembl gene_id -> gene_name from GTF attribute column (semicolon-delimited)."""
     sym = {}
-    pat = re.compile(r'gene_id\s+"([^"]+)"[^>]*?gene_name\s+"([^"]+)"')
-    with gtf.open(encoding="utf-8", errors="replace") as fh:
+    gid = re.compile(r'gene_id\s+"([^"]+)"')
+    gname = re.compile(r'gene_name\s+"([^"]+)"')
+    with smart_open(gtf) as fh:
         for line in fh:
             if line.startswith("#"):
                 continue
-            m = pat.search(line)
-            if m:
-                sym[m.group(1)] = m.group(2)
+            a = gid.search(line)
+            b = gname.search(line)
+            if a and b:
+                sym[a.group(1).split(".")[0]] = b.group(1)
     return sym
 
 
